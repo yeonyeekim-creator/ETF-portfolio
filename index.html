@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포트폴리오 리밸런서</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f11;
+    --bg2: #17171b;
+    --bg3: #1e1e24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f2;
+    --text2: #9898a6;
+    --text3: #5c5c6e;
+    --blue: #4a9eff;
+    --blue-bg: rgba(74,158,255,0.1);
+    --green: #3ecf8e;
+    --green-bg: rgba(62,207,142,0.1);
+    --red: #f06b6b;
+    --red-bg: rgba(240,107,107,0.1);
+    --yellow: #f5c842;
+    --yellow-bg: rgba(245,200,66,0.1);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    letter-spacing: .08em;
+  }
+  .logo span { color: var(--blue); }
+  .header-time {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+  }
+  .main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+  }
+  .metric-value {
+    font-size: 22px;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--text);
+  }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .tab {
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .2s;
+    font-weight: 500;
+  }
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-label {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+    text-align: left;
+    padding: 0 10px 10px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  thead th.r { text-align: right; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td { padding: 12px 10px; vertical-align: middle; }
+  tbody td.r { text-align: right; font-family: var(--mono); font-size: 13px; }
+
+  .ticker-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .ticker-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-top: 3px;
+    background: var(--bg3);
+    color: var(--text3);
+    font-family: var(--mono);
+  }
+
+  .num-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--text);
+    text-align: right;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  .num-input:focus { outline: none; border-color: var(--blue); }
+
+  .price-col { width: 130px; }
+  .tgt-col { width: 80px; }
+  .qty-col { width: 70px; }
+
+  .bar-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 100px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; }
+  .bar-label { font-size: 10px; font-family: var(--mono); color: var(--text3); width: 48px; text-align: right; flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+  .bar-blue { background: var(--blue); opacity: .7; }
+  .bar-green { background: var(--green); opacity: .8; }
+
+  .order-buy { color: var(--green); font-weight: 600; font-family: var(--mono); font-size: 13px; }
+  .order-sell { color: var(--red); font-weight: 600; font-family: var(--mono); font-size: 13px; }
+  .order-hold { color: var(--text3); font-family: var(--mono); font-size: 13px; }
+
+  .bottom-bar {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .field-group { display: flex; align-items: center; gap: 8px; }
+  .field-label { font-size: 12px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
+  .field-input {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--text);
+    width: 140px;
+  }
+  .field-input:focus { outline: none; border-color: var(--blue); }
+
+  .btn-add {
+    background: var(--blue-bg);
+    border: 1px solid rgba(74,158,255,0.3);
+    border-radius: 7px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--blue);
+    cursor: pointer;
+    transition: background .15s;
+    letter-spacing: .04em;
+  }
+  .btn-add:hover { background: rgba(74,158,255,0.18); }
+  .btn-del {
+    background: transparent;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 4px;
+    line-height: 1;
+    transition: color .15s;
+  }
+  .btn-del:hover { color: var(--red); }
+
+  .tgt-sum-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 5px;
+    margin-left: 8px;
+  }
+  .ok { background: var(--green-bg); color: var(--green); }
+  .warn { background: var(--yellow-bg); color: var(--yellow); }
+
+  .pnl-pos { color: var(--green); font-family: var(--mono); font-weight: 500; }
+  .pnl-neg { color: var(--red); font-family: var(--mono); font-weight: 500; }
+  .pnl-neu { color: var(--text3); font-family: var(--mono); }
+
+  .avg-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  .add-row-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .add-inp {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--text);
+  }
+  .add-inp:focus { outline: none; border-color: var(--blue); }
+  .add-inp.wide { width: 180px; }
+  .add-inp.sm { width: 90px; }
+
+  @media (max-width: 700px) {
+    .metrics { grid-template-columns: repeat(2,1fr); }
+    .avg-metrics { grid-template-columns: repeat(2,1fr); }
+    header { padding: 14px 16px; }
+    .main { padding: 20px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>//</span> PORTFOLIO REBALANCER</div>
+  <div class="header-time" id="htime"></div>
+</header>
+
+<div class="main">
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">총 평가금액</div>
+      <div class="metric-value" id="m-total">₩0</div>
+      <div class="metric-sub" id="m-count">0종목</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">최대 비율 편차</div>
+      <div class="metric-value" id="m-drift">0.0%</div>
+      <div class="metric-sub">목표 대비</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">목표 비율 합계</div>
+      <div class="metric-value" id="m-tsum">100%</div>
+      <div class="metric-sub" id="m-tsum-sub"></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">총 손익</div>
+      <div class="metric-value" id="m-pnl">₩0</div>
+      <div class="metric-sub" id="m-pnl-rate">0.0%</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('rebal')">리밸런싱</div>
+    <div class="tab" onclick="switchTab('avg')">평단 관리</div>
+  </div>
+
+  <!-- 리밸런싱 탭 -->
+  <div id="panel-rebal" class="panel active">
+    <div class="section-label">보유 종목</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%">종목</th>
+          <th class="r" style="width:13%">현재가</th>
+          <th class="r" style="width:8%">목표%</th>
+          <th class="r" style="width:8%">보유수</th>
+          <th style="width:20%">비율 비교</th>
+          <th class="r" style="width:9%">현재%</th>
+          <th class="r" style="width:12%">주문수</th>
+          <th style="width:4%"></th>
+        </tr>
+      </thead>
+      <tbody id="rebal-body"></tbody>
+    </table>
+
+    <div class="add-row-section">
+      <input class="add-inp wide" id="add-name" placeholder="종목명 (예: TIGER S&P500)">
+      <input class="add-inp sm" id="add-price" type="number" placeholder="현재가">
+      <input class="add-inp sm" id="add-tgt" type="number" placeholder="목표%">
+      <input class="add-inp sm" id="add-qty" type="number" placeholder="보유수">
+      <button class="btn-add" onclick="addRow()">+ 종목 추가</button>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="field-group">
+        <span class="field-label">추가 투자금</span>
+        <input class="field-input" type="number" id="extra-cash" value="0" step="10000" oninput="recalc()">
+      </div>
+      <div class="field-group">
+        <span class="field-label">거래 단위</span>
+        <input class="field-input" type="number" id="lot-size" value="1" min="1" style="width:80px" oninput="recalc()">
+      </div>
+      <button class="btn-add" onclick="saveData()">💾 저장</button>
+      <button class="btn-add" onclick="loadData()">📂 불러오기</button>
+    </div>
+  </div>
+
+  <!-- 평단 관리 탭 -->
+  <div id="panel-avg" class="panel">
+    <div class="section-label">평단가 & 수익률</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%">종목</th>
+          <th class="r" style="width:13%">현재가</th>
+          <th class="r" style="width:13%">평균 매수가</th>
+          <th class="r" style="width:9%">보유수</th>
+          <th class="r" style="width:13%">평가금액</th>
+          <th class="r" style="width:13%">매입원가</th>
+          <th class="r" style="width:10%">손익</th>
+          <th class="r" style="width:9%">수익률</th>
+        </tr>
+      </thead>
+      <tbody id="avg-body"></tbody>
+    </table>
+    <div class="avg-metrics">
+      <div class="metric"><div class="metric-label">총 매입원가</div><div class="metric-value" id="a-cost">₩0</div></div>
+      <div class="metric"><div class="metric-label">총 평가금액</div><div class="metric-value" id="a-eval">₩0</div></div>
+      <div class="metric"><div class="metric-label">총 손익</div><div class="metric-value" id="a-pnl">₩0</div></div>
+      <div class="metric"><div class="metric-label">총 수익률</div><div class="metric-value" id="a-rate">0.0%</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let holdings = [
+  {name:'TIGER 미국S&P500',    tag:'미국지수', price:24365,  target:10, qty:61,  avg:24365},
+  {name:'TIGER 미국나스닥100',  tag:'미국지수', price:164700, target:50, qty:43,  avg:164700},
+  {name:'SOL 미국배당다우존스', tag:'배당',     price:11160,  target:15, qty:190, avg:11160},
+  {name:'KBSTAR 글로벌리얼티인컴',tag:'배당',   price:10460,  target:5,  qty:68,  avg:10460},
+  {name:'TIGER 미국방산TOP10',  tag:'방산',     price:12470,  target:8,  qty:67,  avg:12470},
+  {name:'KIWOOM 미국양자컴퓨팅',tag:'양자',     price:16035,  target:12, qty:111, avg:16035},
+];
+
+function fmt(n){return'₩'+Math.round(n).toLocaleString('ko-KR')}
+function fmtN(n){return Math.round(n).toLocaleString('ko-KR')}
+
+function getFieldVal(id, fallback, isFloat=false) {
+  const el = document.getElementById(id);
+  if(!el) return fallback;
+  const v = isFloat ? parseFloat(el.value) : parseInt(el.value);
+  return isNaN(v) ? fallback : v;
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['rebal','avg'][i]===t));
+  document.getElementById('panel-rebal').classList.toggle('active', t==='rebal');
+  document.getElementById('panel-avg').classList.toggle('active', t==='avg');
+  if(t==='avg') renderAvg();
+}
+
+function syncFromDOM() {
+  holdings.forEach((h,i)=>{
+    h.price  = getFieldVal('price-'+i, h.price, true);
+    h.target = getFieldVal('tgt-'+i,   h.target, true);
+    h.qty    = getFieldVal('qty-'+i,   h.qty);
+    h.avg    = getFieldVal('avg-'+i,   h.avg, true);
+  });
+}
+
+function recalc() {
+  syncFromDOM();
+  const extra = getFieldVal('extra-cash', 0, true);
+  const lot   = getFieldVal('lot-size', 1) || 1;
+  const vals  = holdings.map(h=>h.price*h.qty);
+  const total = vals.reduce((a,b)=>a+b,0);
+  const totalW = total + extra;
+  const tgtSum = holdings.reduce((a,h)=>a+h.target,0);
+  const curRatios = vals.map(v=>total>0?v/total*100:0);
+
+  document.getElementById('m-total').textContent = fmt(total);
+  document.getElementById('m-count').textContent = holdings.length+'종목';
+  const maxDrift = Math.max(...holdings.map((h,i)=>Math.abs(curRatios[i]-h.target)));
+  document.getElementById('m-drift').textContent = maxDrift.toFixed(1)+'%';
+  document.getElementById('m-tsum').textContent = tgtSum.toFixed(0)+'%';
+  const tsub = document.getElementById('m-tsum-sub');
+  if(Math.abs(tgtSum-100)<0.5){tsub.textContent='정상';tsub.style.color='var(--green)'}
+  else{tsub.textContent='합계 확인 필요';tsub.style.color='var(--yellow)'}
+
+  // p&l summary
+  let totalCost=0, totalEval=0;
+  holdings.forEach(h=>{totalCost+=h.avg*h.qty; totalEval+=h.price*h.qty;});
+  const totalPnl = totalEval-totalCost;
+  const totalRate = totalCost>0?totalPnl/totalCost*100:0;
+  const pnlEl = document.getElementById('m-pnl');
+  pnlEl.textContent = (totalPnl>=0?'+':'')+fmt(totalPnl);
+  pnlEl.style.color = totalPnl>=0?'var(--green)': totalPnl<0?'var(--red)':'var(--text)';
+  const rateEl = document.getElementById('m-pnl-rate');
+  rateEl.textContent = (totalRate>=0?'+':'')+totalRate.toFixed(2)+'%';
+  rateEl.style.color = totalRate>=0?'var(--green)':totalRate<0?'var(--red)':'var(--text3)';
+
+  const maxBar = Math.max(...holdings.map((h,i)=>Math.max(h.target,curRatios[i])),1);
+  const tbody = document.getElementById('rebal-body');
+  tbody.innerHTML = holdings.map((h,i)=>{
+    const tgtFrac = tgtSum>0?h.target/tgtSum:0;
+    const desiredVal = totalW * tgtFrac;
+    const rawOrder = (desiredVal - vals[i]) / h.price;
+    const order = Math.round(rawOrder/lot)*lot;
+    const cur = curRatios[i];
+    const barT = Math.min(h.target/maxBar*100,100).toFixed(1);
+    const barC = Math.min(cur/maxBar*100,100).toFixed(1);
+    let orderHtml;
+    if(order>0) orderHtml=`<span class="order-buy">+${order}주</span>`;
+    else if(order<0) orderHtml=`<span class="order-sell">${order}주</span>`;
+    else orderHtml=`<span class="order-hold">—</span>`;
+    return`<tr>
+      <td><div class="ticker-name">${h.name}</div><span class="ticker-tag">${h.tag||''}</span></td>
+      <td class="r"><input class="num-input price-col" id="price-${i}" type="number" value="${h.price}" oninput="recalc()"></td>
+      <td class="r"><input class="num-input tgt-col" id="tgt-${i}" type="number" value="${h.target}" oninput="recalc()"></td>
+      <td class="r"><input class="num-input qty-col" id="qty-${i}" type="number" value="${h.qty}" oninput="recalc()"></td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar-row"><span class="bar-label" style="color:var(--blue);opacity:.7">${h.target.toFixed(0)}%</span><div class="bar-bg"><div class="bar-fill bar-blue" style="width:${barT}%"></div></div></div>
+          <div class="bar-row"><span class="bar-label" style="color:var(--green);opacity:.8">${cur.toFixed(1)}%</span><div class="bar-bg"><div class="bar-fill bar-green" style="width:${barC}%"></div></div></div>
+        </div>
+      </td>
+      <td class="r" style="color:var(--text2);font-size:12px">${cur.toFixed(1)}%</td>
+      <td class="r">${orderHtml}</td>
+      <td><button class="btn-del" onclick="delRow(${i})" title="삭제">×</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAvg() {
+  syncFromDOM();
+  let totalCost=0, totalEval=0;
+  const rows = holdings.map((h,i)=>{
+    const ev = h.price*h.qty;
+    const co = h.avg*h.qty;
+    const pnl = ev-co;
+    const rate = co>0?pnl/co*100:0;
+    totalCost+=co; totalEval+=ev;
+    const pc = pnl>=0?'pnl-pos':'pnl-neg';
+    const s = pnl>=0?'+':'';
+    return`<tr>
+      <td><div class="ticker-name">${h.name}</div><span class="ticker-tag">${h.tag||''}</span></td>
+      <td class="r">${fmt(h.price)}</td>
+      <td class="r"><input class="num-input" id="avg-${i}" type="number" value="${h.avg}" oninput="renderAvg()" style="width:110px"></td>
+      <td class="r">${h.qty}</td>
+      <td class="r">${fmt(ev)}</td>
+      <td class="r" style="color:var(--text2)">${fmt(co)}</td>
+      <td class="r"><span class="${pc}">${s}${fmt(pnl)}</span></td>
+      <td class="r"><span class="${pc}">${s}${rate.toFixed(1)}%</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('avg-body').innerHTML = rows;
+  const tp = totalEval-totalCost;
+  const tr = totalCost>0?tp/totalCost*100:0;
+  document.getElementById('a-cost').textContent = fmt(totalCost);
+  document.getElementById('a-eval').textContent = fmt(totalEval);
+  const pe = document.getElementById('a-pnl');
+  pe.textContent = (tp>=0?'+':'')+fmt(tp);
+  pe.style.color = tp>=0?'var(--green)':tp<0?'var(--red)':'var(--text)';
+  const re = document.getElementById('a-rate');
+  re.textContent = (tr>=0?'+':'')+tr.toFixed(2)+'%';
+  re.style.color = tr>=0?'var(--green)':tr<0?'var(--red)':'var(--text)';
+}
+
+function addRow() {
+  syncFromDOM();
+  const name  = document.getElementById('add-name').value.trim();
+  const price = parseFloat(document.getElementById('add-price').value)||0;
+  const tgt   = parseFloat(document.getElementById('add-tgt').value)||0;
+  const qty   = parseInt(document.getElementById('add-qty').value)||0;
+  if(!name){ alert('종목명을 입력해주세요'); return; }
+  holdings.push({name, tag:'', price, target:tgt, qty, avg:price});
+  document.getElementById('add-name').value='';
+  document.getElementById('add-price').value='';
+  document.getElementById('add-tgt').value='';
+  document.getElementById('add-qty').value='';
+  recalc();
+}
+
+function delRow(i) {
+  syncFromDOM();
+  holdings.splice(i,1);
+  recalc();
+}
+
+function saveData() {
+  syncFromDOM();
+  const data = {
+    holdings,
+    extra: getFieldVal('extra-cash',0,true),
+    lot: getFieldVal('lot-size',1),
+    savedAt: new Date().toLocaleString('ko-KR')
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'portfolio_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+}
+
+function loadData() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json';
+  inp.onchange = e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        holdings = data.holdings || holdings;
+        if(data.extra !== undefined) document.getElementById('extra-cash').value = data.extra;
+        if(data.lot !== undefined) document.getElementById('lot-size').value = data.lot;
+        recalc();
+        alert('불러오기 완료: '+(data.savedAt||'저장일 불명'));
+      } catch(err) { alert('파일 형식이 올바르지 않습니다'); }
+    };
+    reader.readAsText(file);
+  };
+  inp.click();
+}
+
+// 시계
+function tick(){
+  document.getElementById('htime').textContent =
+    new Date().toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick(); setInterval(tick,1000);
+
+recalc();
+</script>
+</body>
+</html>
