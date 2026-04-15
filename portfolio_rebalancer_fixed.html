@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포트폴리오 리밸런서</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0f0f11; --bg2:#17171b; --bg3:#1e1e24;
+  --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  --text:#f0f0f2; --text2:#9898a6; --text3:#5c5c6e;
+  --blue:#4a9eff; --blue-bg:rgba(74,158,255,0.1);
+  --green:#3ecf8e; --green-bg:rgba(62,207,142,0.1);
+  --red:#f06b6b; --red-bg:rgba(240,107,107,0.1);
+  --yellow:#f5c842; --yellow-bg:rgba(245,200,66,0.1);
+  --mono:'IBM Plex Mono',monospace; --sans:'Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+
+header{border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;background:var(--bg);position:sticky;top:0;z-index:20}
+.logo{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text2);letter-spacing:.08em}
+.logo span{color:var(--blue)}
+.htime{font-family:var(--mono);font-size:11px;color:var(--text3)}
+
+.main{max-width:1140px;margin:0 auto;padding:28px 20px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
+.scard{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.scard-label{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.scard-value{font-size:20px;font-weight:600;font-family:var(--mono);color:var(--text)}
+.scard-sub{font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:3px}
+
+.acct-bar{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto;scrollbar-width:none}
+.acct-bar::-webkit-scrollbar{display:none}
+.acct-tab{padding:10px 18px;font-size:13px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;font-weight:500;transition:color .15s;flex-shrink:0}
+.acct-tab:hover{color:var(--text2)}
+.acct-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.acct-tab-add{padding:10px 14px;font-size:18px;color:var(--text3);cursor:pointer;margin-bottom:-1px;border-bottom:2px solid transparent;transition:color .15s;flex-shrink:0}
+.acct-tab-add:hover{color:var(--blue)}
+
+.acct-panel{display:none}.acct-panel.active{display:block}
+
+.view-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px}
+.vtab{padding:8px 16px;font-size:12px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;transition:color .15s}
+.vtab:hover{color:var(--text2)}
+.vtab.active{color:var(--green);border-bottom-color:var(--green)}
+.vpanel{display:none}.vpanel.active{display:block}
+
+.section-label{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+
+.acct-header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.acct-name-input{background:transparent;border:none;font-size:18px;font-weight:600;color:var(--text);font-family:var(--sans);border-bottom:1px solid transparent;padding:2px 4px;transition:border-color .15s;min-width:80px;max-width:220px}
+.acct-name-input:focus{outline:none;border-bottom-color:var(--blue)}
+.acct-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+.acard{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.acard-label{font-size:10px;font-family:var(--mono);color:var(--text3);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.acard-value{font-size:17px;font-weight:600;font-family:var(--mono);color:var(--text)}
+.acard-sub{font-size:10px;font-family:var(--mono);color:var(--text3);margin-top:2px}
+
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;font-family:var(--mono);color:var(--text3);text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--border);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+thead th.r{text-align:right}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,0.02)}
+tbody td{padding:10px 8px;vertical-align:middle}
+tbody td.r{text-align:right;font-family:var(--mono);font-size:12px}
+.tname{font-size:13px;font-weight:500;color:var(--text)}
+.ttag{display:inline-block;font-size:9px;padding:2px 6px;border-radius:3px;margin-top:2px;background:var(--bg3);color:var(--text3);font-family:var(--mono)}
+
+.ni{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:12px;font-family:var(--mono);color:var(--text);text-align:right;transition:border-color .15s;width:100%;
+  /* iOS Safari 폰트 확대 방지 — 16px 미만이면 자동 줌 발생 */
+  font-size:16px;
+}
+.ni:focus{outline:none;border-color:var(--blue)}
+.ni-sm{width:68px}.ni-md{width:90px}.ni-lg{width:120px}
+
+.bar-wrap{display:flex;flex-direction:column;gap:3px;min-width:90px}
+.bar-row{display:flex;align-items:center;gap:5px}
+.bar-lbl{font-size:9px;font-family:var(--mono);width:40px;text-align:right;flex-shrink:0}
+.bar-bg{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width .35s}
+.bb{background:var(--blue);opacity:.7}
+.bg{background:var(--green);opacity:.8}
+
+.obuy{color:var(--green);font-weight:600;font-family:var(--mono);font-size:12px}
+.osell{color:var(--red);font-weight:600;font-family:var(--mono);font-size:12px}
+.ohold{color:var(--text3);font-family:var(--mono);font-size:12px}
+.ppos{color:var(--green);font-family:var(--mono);font-weight:500}
+.pneg{color:var(--red);font-family:var(--mono);font-weight:500}
+.pneu{color:var(--text3);font-family:var(--mono)}
+
+.btn{background:var(--blue-bg);border:1px solid rgba(74,158,255,0.3);border-radius:6px;padding:6px 13px;font-size:11px;font-family:var(--mono);color:var(--blue);cursor:pointer;transition:background .15s;letter-spacing:.03em;white-space:nowrap}
+.btn:hover{background:rgba(74,158,255,0.18)}
+.btn-red{background:var(--red-bg);border-color:rgba(240,107,107,0.3);color:var(--red)}
+.btn-red:hover{background:rgba(240,107,107,0.18)}
+.btn-del{background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:15px;padding:0 3px;transition:color .15s;line-height:1}
+.btn-del:hover{color:var(--red)}
+
+.add-row{margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ai{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:5px 9px;font-size:16px;font-family:var(--mono);color:var(--text)}
+.ai:focus{outline:none;border-color:var(--blue)}
+.ai-wide{width:180px}.ai-sm{width:80px}
+
+.bottom-bar{margin-top:20px;padding-top:18px;border-top:1px solid var(--border);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fg{display:flex;align-items:center;gap:7px}
+.fl{font-size:11px;color:var(--text3);font-family:var(--mono);white-space:nowrap}
+.fi{background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:5px 9px;font-size:16px;font-family:var(--mono);color:var(--text);width:130px}
+.fi:focus{outline:none;border-color:var(--blue)}
+
+.avg-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:20px}
+
+.acct-del-btn{background:transparent;border:1px solid var(--border);border-radius:5px;padding:4px 10px;font-size:11px;font-family:var(--mono);color:var(--text3);cursor:pointer;transition:all .15s;margin-left:auto}
+.acct-del-btn:hover{border-color:rgba(240,107,107,0.4);color:var(--red)}
+
+@media(max-width:680px){
+  .summary-grid{grid-template-columns:repeat(2,1fr)}
+  .acct-metrics{grid-template-columns:repeat(2,1fr)}
+  .avg-summary{grid-template-columns:repeat(2,1fr)}
+  header{padding:12px 14px}
+  .main{padding:16px 10px}
+  thead th:nth-child(5),tbody td:nth-child(5){display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span>//</span> PORTFOLIO REBALANCER</div>
+  <div class="htime" id="htime"></div>
+</header>
+
+<div class="main">
+  <div class="summary-grid">
+    <div class="scard"><div class="scard-label">전체 평가금액</div><div class="scard-value" id="s-total">₩0</div><div class="scard-sub" id="s-accts">0개 계좌</div></div>
+    <div class="scard"><div class="scard-label">전체 매입원가</div><div class="scard-value" id="s-cost">₩0</div></div>
+    <div class="scard"><div class="scard-label">전체 손익</div><div class="scard-value" id="s-pnl">₩0</div><div class="scard-sub" id="s-pnl-sub"></div></div>
+    <div class="scard"><div class="scard-label">전체 수익률</div><div class="scard-value" id="s-rate">0.0%</div></div>
+  </div>
+
+  <div class="acct-bar" id="acct-bar">
+    <div class="acct-tab-add" onclick="addAccount()" title="계좌 추가">＋</div>
+  </div>
+
+  <div id="acct-panels"></div>
+</div>
+
+<script>
+const LS_KEY = 'pfr_v2';
+
+let accounts = [
+  {
+    id: 'acc_1', name: 'ETF 계좌',
+    holdings: [
+      {name:'TIGER 미국S&P500',    tag:'미국지수', price:24365,  target:10, qty:61,  avg:24365},
+      {name:'TIGER 미국나스닥100',  tag:'미국지수', price:164700, target:50, qty:43,  avg:164700},
+      {name:'SOL 미국배당다우존스', tag:'배당',     price:11160,  target:15, qty:190, avg:11160},
+      {name:'KBSTAR 글로벌리얼티인컴',tag:'배당',   price:10460,  target:5,  qty:68,  avg:10460},
+      {name:'TIGER 미국방산TOP10',  tag:'방산',     price:12470,  target:8,  qty:67,  avg:12470},
+      {name:'KIWOOM 미국양자컴퓨팅',tag:'양자',     price:16035,  target:12, qty:111, avg:16035},
+    ],
+    extra:0, lot:1
+  }
+];
+let activeAcct = 'acc_1';
+let acctView = {};
+
+const fmt = n => '₩'+Math.round(n).toLocaleString('ko-KR');
+const gv = (id, fb, fl=false) => { const el=document.getElementById(id); if(!el) return fb; const v=fl?parseFloat(el.value):parseInt(el.value); return isNaN(v)?fb:v; };
+const uid = () => 'acc_'+Date.now();
+
+function save() {
+  syncAllDOM();
+  try { localStorage.setItem(LS_KEY, JSON.stringify({accounts, activeAcct, savedAt: new Date().toLocaleString('ko-KR')})); showToast('저장됨'); }
+  catch(e) { alert('저장 실패: '+e.message); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw){ showToast('저장된 데이터 없음'); return; }
+    const d = JSON.parse(raw);
+    accounts = d.accounts || accounts;
+    activeAcct = d.activeAcct || accounts[0]?.id;
+    renderAll(); showToast('불러오기 완료 — '+(d.savedAt||''));
+  } catch(e) { alert('불러오기 실패'); }
+}
+function exportJSON() {
+  syncAllDOM();
+  const blob = new Blob([JSON.stringify({accounts, savedAt: new Date().toLocaleString('ko-KR')},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='portfolio_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+}
+function importJSON() {
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{
+      try {
+        const d=JSON.parse(ev.target.result);
+        accounts=d.accounts||accounts; activeAcct=accounts[0]?.id;
+        renderAll(); showToast('가져오기 완료');
+      } catch{ alert('파일 형식 오류'); }
+    }; r.readAsText(f);
+  }; inp.click();
+}
+
+function addAccount() {
+  const id = uid();
+  accounts.push({id, name:'새 계좌', holdings:[], extra:0, lot:1});
+  activeAcct = id;
+  renderAll();
+}
+function deleteAccount(id) {
+  if(accounts.length<=1){ showToast('마지막 계좌는 삭제할 수 없어요'); return; }
+  if(!confirm('이 계좌를 삭제할까요?')) return;
+  accounts = accounts.filter(a=>a.id!==id);
+  activeAcct = accounts[0].id;
+  renderAll();
+}
+
+function syncDOM(acc) {
+  acc.holdings.forEach((h,i)=>{
+    h.price  = gv('p-'+acc.id+'-'+i, h.price, true);
+    h.target = gv('t-'+acc.id+'-'+i, h.target, true);
+    h.qty    = gv('q-'+acc.id+'-'+i, h.qty);
+    h.avg    = gv('a-'+acc.id+'-'+i, h.avg, true);
+  });
+  acc.extra = gv('ex-'+acc.id, acc.extra, true);
+  acc.lot   = gv('lot-'+acc.id, acc.lot) || 1;
+  const nameEl = document.getElementById('name-'+acc.id);
+  if(nameEl) acc.name = nameEl.value || acc.name;
+}
+function syncAllDOM() { accounts.forEach(syncDOM); }
+
+function renderAll() {
+  renderTabs();
+  renderPanels();
+  updateSummary();
+}
+
+function renderTabs() {
+  const bar = document.getElementById('acct-bar');
+  bar.innerHTML = accounts.map(a=>`
+    <div class="acct-tab${a.id===activeAcct?' active':''}" onclick="switchAcct('${a.id}')">${esc(a.name)}</div>
+  `).join('') + `<div class="acct-tab-add" onclick="addAccount()" title="계좌 추가">＋</div>`;
+}
+
+function renderPanels() {
+  const container = document.getElementById('acct-panels');
+  container.innerHTML = accounts.map(a => renderPanel(a)).join('');
+}
+
+function renderPanel(acc) {
+  const view = acctView[acc.id] || 'rebal';
+  const vals = acc.holdings.map(h=>h.price*h.qty);
+  const total = vals.reduce((s,v)=>s+v,0);
+  const totalW = total + acc.extra;
+  const tgtSum = acc.holdings.reduce((s,h)=>s+h.target,0);
+  const curRatios = vals.map(v=>total>0?v/total*100:0);
+  const lot = acc.lot||1;
+
+  let totalCost=0, totalEval=0;
+  acc.holdings.forEach(h=>{totalCost+=h.avg*h.qty; totalEval+=h.price*h.qty;});
+  const pnl=totalEval-totalCost;
+  const rate=totalCost>0?pnl/totalCost*100:0;
+  const maxDrift = acc.holdings.length>0 ? Math.max(...acc.holdings.map((h,i)=>Math.abs(curRatios[i]-h.target))) : 0;
+
+  const pnlColor = pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--text)';
+  const rateColor = rate>0?'var(--green)':rate<0?'var(--red)':'var(--text)';
+
+  const maxBar = Math.max(...acc.holdings.map((h,i)=>Math.max(h.target,curRatios[i])),1);
+  const rebalRows = acc.holdings.map((h,i)=>{
+    const tgtFrac = tgtSum>0?h.target/tgtSum:0;
+    const desired = totalW*tgtFrac;
+    const raw = (desired-vals[i])/(h.price||1);
+    const order = Math.round(raw/lot)*lot;
+    const cur = curRatios[i];
+    const bT = Math.min(h.target/maxBar*100,100).toFixed(1);
+    const bC = Math.min(cur/maxBar*100,100).toFixed(1);
+    const oHtml = order>0?`<span class="obuy">+${order}주</span>`:order<0?`<span class="osell">${order}주</span>`:`<span class="ohold">—</span>`;
+    return`<tr>
+      <td><div class="tname">${esc(h.name)}</div><span class="ttag">${esc(h.tag||'')}</span></td>
+      <td class="r"><input class="ni ni-lg" id="p-${acc.id}-${i}" type="number" inputmode="numeric" value="${h.price}" oninput="liveRecalc('${acc.id}')"></td>
+      <td class="r"><input class="ni ni-sm" id="t-${acc.id}-${i}" type="number" inputmode="numeric" value="${h.target}" oninput="liveRecalc('${acc.id}')">%</td>
+      <td class="r"><input class="ni ni-sm" id="q-${acc.id}-${i}" type="number" inputmode="numeric" value="${h.qty}" oninput="liveRecalc('${acc.id}')"></td>
+      <td>
+        <div class="bar-wrap" id="bar-${acc.id}-${i}">
+          <div class="bar-row"><span class="bar-lbl" style="color:var(--blue);opacity:.7">${h.target.toFixed(0)}%</span><div class="bar-bg"><div class="bar-fill bb" style="width:${bT}%"></div></div></div>
+          <div class="bar-row"><span class="bar-lbl" style="color:var(--green);opacity:.8">${cur.toFixed(1)}%</span><div class="bar-bg"><div class="bar-fill bg" style="width:${bC}%"></div></div></div>
+        </div>
+      </td>
+      <td class="r" id="ord-${acc.id}-${i}">${oHtml}</td>
+      <td><button class="btn-del" onclick="delHolding('${acc.id}',${i})">×</button></td>
+    </tr>`;
+  }).join('');
+
+  const avgRows = acc.holdings.map((h,i)=>{
+    const ev=h.price*h.qty, co=h.avg*h.qty, p=ev-co;
+    const r=co>0?p/co*100:0;
+    const pc=p>=0?'ppos':'pneg'; const s=p>=0?'+':'';
+    return`<tr>
+      <td><div class="tname">${esc(h.name)}</div><span class="ttag">${esc(h.tag||'')}</span></td>
+      <td class="r" id="avgp-${acc.id}-${i}">${fmt(h.price)}</td>
+      <td class="r"><input class="ni ni-md" id="a-${acc.id}-${i}" type="number" inputmode="numeric" value="${h.avg}" oninput="liveAvg('${acc.id}')"></td>
+      <td class="r">${h.qty}</td>
+      <td class="r" id="avge-${acc.id}-${i}">${fmt(ev)}</td>
+      <td class="r" style="color:var(--text2)" id="avgc-${acc.id}-${i}">${fmt(co)}</td>
+      <td class="r" id="avgpl-${acc.id}-${i}"><span class="${pc}">${s}${fmt(p)}</span></td>
+      <td class="r" id="avgr-${acc.id}-${i}"><span class="${pc}">${s}${r.toFixed(1)}%</span></td>
+    </tr>`;
+  }).join('');
+
+  const tsCls = Math.abs(tgtSum-100)<0.5 ? 'ppos' : 'pneg';
+
+  return`<div class="acct-panel${acc.id===activeAcct?' active':''}" id="panel-${acc.id}">
+    <div class="acct-header">
+      <input class="acct-name-input" id="name-${acc.id}" value="${esc(acc.name)}" oninput="onNameChange('${acc.id}',this.value)">
+      <button class="btn" onclick="save()">💾 저장</button>
+      <button class="btn" onclick="load()">🔄 불러오기</button>
+      <button class="btn" onclick="exportJSON()">⬇ JSON</button>
+      <button class="btn" onclick="importJSON()">⬆ 가져오기</button>
+      <button class="acct-del-btn" onclick="deleteAccount('${acc.id}')">계좌 삭제</button>
+    </div>
+
+    <div class="acct-metrics" id="metrics-${acc.id}">
+      <div class="acard"><div class="acard-label">평가금액</div><div class="acard-value" id="m-eval-${acc.id}">${fmt(totalEval)}</div><div class="acard-sub">${acc.holdings.length}종목</div></div>
+      <div class="acard"><div class="acard-label">최대 편차</div><div class="acard-value" id="m-drift-${acc.id}">${maxDrift.toFixed(1)}%</div><div class="acard-sub">목표 대비</div></div>
+      <div class="acard"><div class="acard-label">목표 합계</div><div class="acard-value" id="m-tgt-${acc.id}"><span class="${tsCls}">${tgtSum.toFixed(0)}%</span></div></div>
+      <div class="acard"><div class="acard-label">손익</div><div class="acard-value" id="m-pnl-${acc.id}" style="color:${pnlColor}">${(pnl>=0?'+':'')+fmt(pnl)}</div><div class="acard-sub" id="m-rate-${acc.id}" style="color:${rateColor}">${(rate>=0?'+':'')+rate.toFixed(2)}%</div></div>
+    </div>
+
+    <div class="view-tabs">
+      <div class="vtab${view==='rebal'?' active':''}" onclick="switchView('${acc.id}','rebal')">리밸런싱</div>
+      <div class="vtab${view==='avg'?' active':''}" onclick="switchView('${acc.id}','avg')">평단 관리</div>
+    </div>
+
+    <div class="vpanel${view==='rebal'?' active':''}" id="vr-${acc.id}">
+      <table>
+        <thead><tr>
+          <th style="width:22%">종목</th>
+          <th class="r" style="width:13%">현재가</th>
+          <th class="r" style="width:9%">목표%</th>
+          <th class="r" style="width:8%">보유수</th>
+          <th style="width:18%">비율 비교</th>
+          <th class="r" style="width:10%">주문수</th>
+          <th style="width:4%"></th>
+        </tr></thead>
+        <tbody>${rebalRows}</tbody>
+      </table>
+      <div class="add-row">
+        <input class="ai ai-wide" id="an-${acc.id}" placeholder="종목명">
+        <input class="ai ai-sm"  id="ap-${acc.id}" type="number" inputmode="numeric" placeholder="현재가">
+        <input class="ai ai-sm"  id="at-${acc.id}" type="number" inputmode="numeric" placeholder="목표%">
+        <input class="ai ai-sm"  id="aq-${acc.id}" type="number" inputmode="numeric" placeholder="보유수">
+        <button class="btn" onclick="addHolding('${acc.id}')">+ 종목 추가</button>
+      </div>
+      <div class="bottom-bar">
+        <div class="fg"><span class="fl">추가 투자금</span><input class="fi" id="ex-${acc.id}" type="number" inputmode="numeric" value="${acc.extra}" step="10000" oninput="liveRecalc('${acc.id}')"></div>
+        <div class="fg"><span class="fl">거래 단위</span><input class="fi" id="lot-${acc.id}" type="number" inputmode="numeric" value="${acc.lot}" min="1" style="width:70px" oninput="liveRecalc('${acc.id}')"></div>
+      </div>
+    </div>
+
+    <div class="vpanel${view==='avg'?' active':''}" id="va-${acc.id}">
+      <table>
+        <thead><tr>
+          <th style="width:22%">종목</th>
+          <th class="r" style="width:12%">현재가</th>
+          <th class="r" style="width:13%">평균 매수가</th>
+          <th class="r" style="width:8%">보유수</th>
+          <th class="r" style="width:12%">평가금액</th>
+          <th class="r" style="width:12%">매입원가</th>
+          <th class="r" style="width:10%">손익</th>
+          <th class="r" style="width:9%">수익률</th>
+        </tr></thead>
+        <tbody id="avgt-${acc.id}">${avgRows}</tbody>
+      </table>
+      <div class="avg-summary" id="avgs-${acc.id}">
+        <div class="acard"><div class="acard-label">총 매입원가</div><div class="acard-value" id="as-cost-${acc.id}">${fmt(totalCost)}</div></div>
+        <div class="acard"><div class="acard-label">총 평가금액</div><div class="acard-value" id="as-eval-${acc.id}">${fmt(totalEval)}</div></div>
+        <div class="acard"><div class="acard-label">총 손익</div><div class="acard-value" id="as-pnl-${acc.id}" style="color:${pnlColor}">${(pnl>=0?'+':'')+fmt(pnl)}</div></div>
+        <div class="acard"><div class="acard-label">총 수익률</div><div class="acard-value" id="as-rate-${acc.id}" style="color:${rateColor}">${(rate>=0?'+':'')+rate.toFixed(2)}%</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── 핵심 수정: DOM 재생성 없이 텍스트만 패치 ── */
+function liveRecalc(accId) {
+  const acc = accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  syncDOM(acc);
+
+  const vals = acc.holdings.map(h=>h.price*h.qty);
+  const total = vals.reduce((s,v)=>s+v,0);
+  const totalW = total + acc.extra;
+  const tgtSum = acc.holdings.reduce((s,h)=>s+h.target,0);
+  const curRatios = vals.map(v=>total>0?v/total*100:0);
+  const lot = acc.lot||1;
+  const maxBar = Math.max(...acc.holdings.map((h,i)=>Math.max(h.target,curRatios[i])),1);
+
+  let totalCost=0, totalEval=0;
+  acc.holdings.forEach(h=>{totalCost+=h.avg*h.qty; totalEval+=h.price*h.qty;});
+  const pnl=totalEval-totalCost;
+  const rate=totalCost>0?pnl/totalCost*100:0;
+
+  // 각 행의 계산 결과만 업데이트 (input 건드리지 않음)
+  acc.holdings.forEach((h,i)=>{
+    const tgtFrac = tgtSum>0?h.target/tgtSum:0;
+    const desired = totalW*tgtFrac;
+    const raw = (desired-vals[i])/(h.price||1);
+    const order = Math.round(raw/lot)*lot;
+    const cur = curRatios[i];
+    const bT = Math.min(h.target/maxBar*100,100).toFixed(1);
+    const bC = Math.min(cur/maxBar*100,100).toFixed(1);
+
+    // 주문수량 셀
+    const ordEl = document.getElementById('ord-'+accId+'-'+i);
+    if(ordEl) ordEl.innerHTML = order>0?`<span class="obuy">+${order}주</span>`:order<0?`<span class="osell">${order}주</span>`:`<span class="ohold">—</span>`;
+
+    // 비율 바
+    const barEl = document.getElementById('bar-'+accId+'-'+i);
+    if(barEl) barEl.innerHTML = `
+      <div class="bar-row"><span class="bar-lbl" style="color:var(--blue);opacity:.7">${h.target.toFixed(0)}%</span><div class="bar-bg"><div class="bar-fill bb" style="width:${bT}%"></div></div></div>
+      <div class="bar-row"><span class="bar-lbl" style="color:var(--green);opacity:.8">${cur.toFixed(1)}%</span><div class="bar-bg"><div class="bar-fill bg" style="width:${bC}%"></div></div></div>`;
+
+    // 평단 탭 — 현재가·평가금액·손익·수익률 셀
+    const ev=h.price*h.qty, co=h.avg*h.qty, p=ev-co;
+    const r=co>0?p/co*100:0;
+    const pc=p>=0?'ppos':'pneg'; const s=p>=0?'+':'';
+    const ep=document.getElementById('avgp-'+accId+'-'+i); if(ep) ep.textContent=fmt(h.price);
+    const ee=document.getElementById('avge-'+accId+'-'+i); if(ee) ee.textContent=fmt(ev);
+    const ec=document.getElementById('avgc-'+accId+'-'+i); if(ec) ec.textContent=fmt(co);
+    const epl=document.getElementById('avgpl-'+accId+'-'+i); if(epl) epl.innerHTML=`<span class="${pc}">${s}${fmt(p)}</span>`;
+    const er=document.getElementById('avgr-'+accId+'-'+i); if(er) er.innerHTML=`<span class="${pc}">${s}${r.toFixed(1)}%</span>`;
+  });
+
+  // 계좌 메트릭 카드
+  const maxDrift = acc.holdings.length>0 ? Math.max(...acc.holdings.map((h,i)=>Math.abs(curRatios[i]-h.target))) : 0;
+  const pnlColor = pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--text)';
+  const rateColor = rate>0?'var(--green)':rate<0?'var(--red)':'var(--text)';
+  const tsCls = Math.abs(tgtSum-100)<0.5?'ppos':'pneg';
+
+  setText('m-eval-'+accId, fmt(totalEval));
+  setText('m-drift-'+accId, maxDrift.toFixed(1)+'%');
+  const mtgt=document.getElementById('m-tgt-'+accId);
+  if(mtgt) mtgt.innerHTML=`<span class="${tsCls}">${tgtSum.toFixed(0)}%</span>`;
+  setStyledText('m-pnl-'+accId, (pnl>=0?'+':'')+fmt(pnl), pnlColor);
+  setStyledSub('m-rate-'+accId, (rate>=0?'+':'')+rate.toFixed(2)+'%', rateColor);
+
+  // 평단 요약 카드
+  setText('as-cost-'+accId, fmt(totalCost));
+  setText('as-eval-'+accId, fmt(totalEval));
+  setStyledText('as-pnl-'+accId, (pnl>=0?'+':'')+fmt(pnl), pnlColor);
+  setStyledText('as-rate-'+accId, (rate>=0?'+':'')+rate.toFixed(2)+'%', rateColor);
+
+  updateSummary();
+}
+
+function liveAvg(accId) { liveRecalc(accId); }
+
+function setText(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+function setStyledText(id, val, color) { const el=document.getElementById(id); if(el){el.textContent=val; el.style.color=color;} }
+function setStyledSub(id, val, color) { const el=document.getElementById(id); if(el){el.textContent=val; el.style.color=color;} }
+
+function switchAcct(id) {
+  syncAllDOM();
+  activeAcct = id;
+  renderAll();
+}
+
+function switchView(accId, view) {
+  syncDOM(accounts.find(a=>a.id===accId));
+  acctView[accId] = view;
+  renderAll();
+}
+
+function onNameChange(id, val) {
+  const acc = accounts.find(a=>a.id===id);
+  if(acc) acc.name = val;
+  renderTabs();
+}
+
+function addHolding(accId) {
+  const acc = accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  syncDOM(acc);
+  const name  = (document.getElementById('an-'+accId)||{}).value?.trim();
+  const price = parseFloat((document.getElementById('ap-'+accId)||{}).value)||0;
+  const tgt   = parseFloat((document.getElementById('at-'+accId)||{}).value)||0;
+  const qty   = parseInt((document.getElementById('aq-'+accId)||{}).value)||0;
+  if(!name){ showToast('종목명을 입력해주세요'); return; }
+  acc.holdings.push({name, tag:'', price, target:tgt, qty, avg:price});
+  renderAll();
+}
+
+function delHolding(accId, i) {
+  const acc = accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  syncDOM(acc);
+  acc.holdings.splice(i,1);
+  renderAll();
+}
+
+function updateSummary() {
+  let totEval=0, totCost=0;
+  accounts.forEach(acc=>{
+    acc.holdings.forEach(h=>{ totEval+=h.price*h.qty; totCost+=h.avg*h.qty; });
+  });
+  const pnl=totEval-totCost, rate=totCost>0?pnl/totCost*100:0;
+  document.getElementById('s-total').textContent = fmt(totEval);
+  document.getElementById('s-accts').textContent = accounts.length+'개 계좌';
+  document.getElementById('s-cost').textContent  = fmt(totCost);
+  const pe=document.getElementById('s-pnl');
+  pe.textContent=(pnl>=0?'+':'')+fmt(pnl);
+  pe.style.color=pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--text)';
+  const ps=document.getElementById('s-pnl-sub');
+  ps.textContent=(rate>=0?'+':'')+rate.toFixed(2)+'%';
+  ps.style.color=rate>0?'var(--green)':rate<0?'var(--red)':'var(--text3)';
+  const re=document.getElementById('s-rate');
+  re.textContent=(rate>=0?'+':'')+rate.toFixed(2)+'%';
+  re.style.color=rate>0?'var(--green)':rate<0?'var(--red)':'var(--text)';
+}
+
+let toastTimer;
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; document.body.appendChild(t);
+    t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e1e24;border:1px solid rgba(255,255,255,0.12);color:#f0f0f2;font-family:"IBM Plex Mono",monospace;font-size:11px;padding:9px 18px;border-radius:7px;z-index:999;transition:opacity .3s;white-space:nowrap;pointer-events:none'; }
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.style.opacity='0';},2200);
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function tick(){ document.getElementById('htime').textContent=new Date().toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+tick(); setInterval(tick,1000);
+
+(function(){
+  try {
+    const raw=localStorage.getItem(LS_KEY);
+    if(raw){
+      const d=JSON.parse(raw);
+      accounts=d.accounts||accounts;
+      activeAcct=d.activeAcct||accounts[0]?.id;
+      setTimeout(()=>showToast('자동 복원됨 — '+(d.savedAt||'')),400);
+    }
+  } catch(e){}
+  renderAll();
+})();
+</script>
+</body>
+</html>
