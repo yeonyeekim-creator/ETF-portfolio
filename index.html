@@ -427,18 +427,96 @@ function liveRecalc(accId) {
   const acc = accounts.find(a=>a.id===accId);
   if(!acc) return;
   syncDOM(acc);
-  // 패널만 재렌더
-  const container = document.getElementById('acct-panels');
-  const oldPanel = document.getElementById('panel-'+accId);
-  if(oldPanel){
-    const tmp = document.createElement('div');
-    tmp.innerHTML = renderPanel(acc);
-    oldPanel.replaceWith(tmp.firstElementChild);
-  }
+  // DOM 재렌더 없이 계산 결과만 업데이트
+  updateRebalCalc(acc);
   updateSummary();
 }
 
-function liveAvg(accId) { liveRecalc(accId); }
+function updateRebalCalc(acc) {
+  const lot = acc.lot||1;
+  const vals = acc.holdings.map(h=>h.price*h.qty);
+  const total = vals.reduce((s,v)=>s+v,0);
+  const totalW = total + acc.extra;
+  const tgtSum = acc.holdings.reduce((s,h)=>s+h.target,0);
+  const curRatios = vals.map(v=>total>0?v/total*100:0);
+  const maxBar = Math.max(...acc.holdings.map((h,i)=>Math.max(h.target,curRatios[i])),1);
+
+  acc.holdings.forEach((h,i)=>{
+    // 주문수 업데이트
+    const tgtFrac = tgtSum>0?h.target/tgtSum:0;
+    const desired = totalW*tgtFrac;
+    const raw = (desired-vals[i])/(h.price||1);
+    const order = Math.round(raw/lot)*lot;
+    const orderCell = document.querySelector(`#panel-${acc.id} tbody tr:nth-child(${i+1}) td:nth-child(6)`);
+    if(orderCell){
+      orderCell.innerHTML = order>0?`<span class="obuy">+${order}주</span>`:order<0?`<span class="osell">${order}주</span>`:`<span class="ohold">—</span>`;
+    }
+    // 비율 바 업데이트
+    const cur = curRatios[i];
+    const bT = Math.min(h.target/maxBar*100,100).toFixed(1);
+    const bC = Math.min(cur/maxBar*100,100).toFixed(1);
+    const barWrap = document.querySelector(`#panel-${acc.id} tbody tr:nth-child(${i+1}) .bar-wrap`);
+    if(barWrap){
+      const lbls = barWrap.querySelectorAll('.bar-lbl');
+      const fills = barWrap.querySelectorAll('.bar-fill');
+      if(lbls[0]) lbls[0].textContent = h.target.toFixed(0)+'%';
+      if(lbls[1]) lbls[1].textContent = cur.toFixed(1)+'%';
+      if(fills[0]) fills[0].style.width = bT+'%';
+      if(fills[1]) fills[1].style.width = bC+'%';
+    }
+  });
+
+  // 계좌 메트릭 카드 업데이트
+  let totalCost=0, totalEval=0;
+  acc.holdings.forEach(h=>{totalCost+=h.avg*h.qty; totalEval+=h.price*h.qty;});
+  const pnl=totalEval-totalCost;
+  const rate=totalCost>0?pnl/totalCost*100:0;
+  const maxDrift = acc.holdings.length>0 ? Math.max(...acc.holdings.map((h,i)=>Math.abs(curRatios[i]-h.target))) : 0;
+  const panel = document.getElementById('panel-'+acc.id);
+  if(!panel) return;
+  const cards = panel.querySelectorAll('.acard .acard-value');
+  if(cards[0]) cards[0].textContent = fmt(totalEval);
+  if(cards[1]) cards[1].textContent = maxDrift.toFixed(1)+'%';
+  const tsCls = Math.abs(tgtSum-100)<0.5?'ppos':'pneg';
+  if(cards[2]) cards[2].innerHTML = `<span class="${tsCls}">${tgtSum.toFixed(0)}%</span>`;
+  if(cards[3]){
+    cards[3].textContent = (pnl>=0?'+':'')+fmt(pnl);
+    cards[3].style.color = pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--text)';
+    const sub = cards[3].parentElement.querySelector('.acard-sub');
+    if(sub){ sub.textContent=(rate>=0?'+':'')+rate.toFixed(2)+'%'; sub.style.color=rate>0?'var(--green)':rate<0?'var(--red)':'var(--text3)'; }
+  }
+}
+
+function liveAvg(accId) {
+  const acc = accounts.find(a=>a.id===accId);
+  if(!acc) return;
+  syncDOM(acc);
+  const tbody = document.getElementById('avgt-'+accId);
+  if(!tbody) return;
+  let totalCost=0, totalEval=0;
+  acc.holdings.forEach((h,i)=>{
+    const ev=h.price*h.qty, co=h.avg*h.qty, p=ev-co;
+    const r=co>0?p/co*100:0;
+    const pc=p>=0?'ppos':'pneg'; const s=p>=0?'+':'';
+    totalCost+=co; totalEval+=ev;
+    const row = tbody.rows[i];
+    if(!row) return;
+    if(row.cells[4]) row.cells[4].textContent = fmt(ev);
+    if(row.cells[5]) row.cells[5].textContent = fmt(co);
+    if(row.cells[6]) row.cells[6].innerHTML = `<span class="${pc}">${s}${fmt(p)}</span>`;
+    if(row.cells[7]) row.cells[7].innerHTML = `<span class="${pc}">${s}${r.toFixed(1)}%</span>`;
+  });
+  const pnl=totalEval-totalCost;
+  const rate=totalCost>0?pnl/totalCost*100:0;
+  const panel = document.getElementById('panel-'+accId);
+  if(!panel) return;
+  const sumCards = panel.querySelectorAll('.avg-summary .acard-value');
+  if(sumCards[0]) sumCards[0].textContent = fmt(totalCost);
+  if(sumCards[1]) sumCards[1].textContent = fmt(totalEval);
+  if(sumCards[2]){ sumCards[2].textContent=(pnl>=0?'+':'')+fmt(pnl); sumCards[2].style.color=pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--text)'; }
+  if(sumCards[3]){ sumCards[3].textContent=(rate>=0?'+':'')+rate.toFixed(2)+'%'; sumCards[3].style.color=rate>0?'var(--green)':rate<0?'var(--red)':'var(--text)'; }
+  updateSummary();
+}
 
 function addHolding(accId) {
   const acc = accounts.find(a=>a.id===accId);
